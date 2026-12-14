@@ -14,7 +14,7 @@
     "test:m6": "jest test/m6.test.js --runInBand",
     "test:smoke": "jest test/smoke.test.js --runInBand",
     "test:aws": "jest test/aws.test.js --runInBand",
-    "test:contracts": "jest test/smoke.test.js test/m[1-6].test.js --runInBand",
+    "test:contracts": "jest test/smoke.test.js test/m[1-6].test.js test/rbac.test.js test/permissions.test.js test/permission-audit.test.js test/permission-migration.test.js --runInBand",
     "check:final": "node scripts/check-final.js",
     "test:checker": "jest test/final-check.test.js --runInBand"
   },
