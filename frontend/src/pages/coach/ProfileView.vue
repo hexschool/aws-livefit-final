@@ -7,7 +7,7 @@
           <span class="text-primary-0">教練資料</span>
         </h3>
         <p class="mt-2 text-lg text-primary-300 leading-relaxed">
-          管理您的教練檔案與專業資訊
+          請上傳照片，填寫資歷、簡介，並選擇至少一項專長。
         </p>
       </div>
 
@@ -15,16 +15,19 @@
         <div class="lg:w-1/3">
           <div class="flex flex-col items-center">
             <div class="mb-4">
-              <CoachPhotoUpload @uploaded="photo => { profileData.profile_image_key = photo.key; profileData.profile_image_url = photo.image_url; }" @busy="value => photoBusy = value" />
+              <CoachPhotoUpload @uploaded="setPhoto" @busy="value => photoBusy = value" />
+              <p v-if="photoUnavailable" role="status" class="mb-3 text-sm text-amber-300">
+                無法顯示原照片，請重新整理或上傳新照片。
+              </p>
               <div
-                v-if="profileData.profile_image_url"
+                v-if="profileData.profile_image_url && !photoUnavailable"
                 class="w-48 h-48 mx-auto rounded-full overflow-hidden bg-primary-700 border-4 border-secondary-800/20"
               >
                 <img
                   :src="profileData.profile_image_url"
                   alt="教練照片預覽"
                   class="w-full h-full object-cover"
-                  @error="handleImageError"
+                  @error="photoUnavailable = true"
                 />
               </div>
               <div
@@ -123,7 +126,7 @@
             <div class="pt-4">
               <button
                 @click="updateCoachProfile"
-          :disabled="photoBusy"
+                :disabled="photoBusy"
                 class="w-full px-8 py-4 bg-secondary-800 text-primary-900 text-lg font-medium rounded-lg hover:bg-secondary-700 active:bg-secondary-600 focus:outline-none focus:ring-4 focus:ring-secondary-800/30 transition-all duration-300 shadow-lg hover:shadow-xl"
               >
                 儲存
@@ -148,6 +151,7 @@ const { proxy } = getCurrentInstance();
 const { name } = storeToRefs(useUserStore());
 
 const photoBusy = ref(false);
+const photoUnavailable = ref(false);
 const profileData = ref({
   profile_image_key: null,
   id: "",
@@ -201,12 +205,20 @@ function functionToggleSkill(skillId) {
   }
 }
 
-function handleImageError() {
-  swalHandler(proxy.$swal, "照片載入失敗，請重新整理頁面");
+function setPhoto(photo) {
+  photoUnavailable.value = false;
+  profileData.value.profile_image_key = photo.key;
+  profileData.value.profile_image_url = photo.image_url;
 }
 
 // 儲存教練資料
 async function updateCoachProfile() {
+  const { profile_image_key, profile_image_url, description, skill_ids, experience_years } = profileData.value;
+  if ((!profile_image_key && !profile_image_url) || !description.trim() || !skill_ids.length ||
+      !Number.isInteger(experience_years) || experience_years < 0) {
+    swalHandler(proxy.$swal, "請上傳教練照片，填寫資歷與簡介，並選擇至少一項專長。");
+    return;
+  }
   try {
     const { status, data } = await putCoach({ ...profileData.value, profile_image_url: profileData.value.profile_image_key ? null : profileData.value.profile_image_url });
     if (status === "success") {
@@ -221,7 +233,7 @@ async function updateCoachProfile() {
       msg = message;
     }
 
-    throw new Error(`[updateCoachProfile] error : ${msg}`);
+    swalHandler(proxy.$swal, msg);
   }
 }
 

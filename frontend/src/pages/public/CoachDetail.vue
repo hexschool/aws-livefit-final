@@ -17,6 +17,7 @@
       class="flex flex-col md:flex-row gap-6 md:gap-12 lg:gap-16 items-center md:items-start"
     >
       <img
+        v-if="coachDetail.coach.profile_image_url"
         :src="coachDetail.coach.profile_image_url"
         alt="Coach Photo"
         class="w-40 h-40 sm:w-48 sm:h-48 md:w-52 md:h-52 rounded-full object-cover shadow-lg flex-shrink-0"
@@ -47,7 +48,7 @@
         <h5 class="text-2xl sm:text-3xl font-bold text-primary-0 mb-3 md:mb-4">
           關於 {{ coachDetail.user.name }} 教練
         </h5>
-        <p class="text-primary-300">{{ coachDetail.coach.description }}</p>
+        <p class="text-primary-300">{{ coachDetail.coach.description || "教練正在準備個人簡介。" }}</p>
       </div>
     </div>
 

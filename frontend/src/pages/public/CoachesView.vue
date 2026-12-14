@@ -24,10 +24,14 @@
         >
           <div class="relative overflow-hidden aspect-4/3 bg-primary-700">
             <img
+              v-if="coach.coach.profile_image_url"
               :src="coach.coach.profile_image_url"
               :alt="coach.user.name"
               class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
             />
+            <div v-else class="grid h-full place-items-center text-6xl font-bold text-secondary-500">
+              {{ coach.user.name.slice(0, 1) }}
+            </div>
             <div
               class="absolute inset-0 bg-linear-to-t from-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"
             ></div>
@@ -306,15 +310,9 @@ async function getCoachDetailList() {
       coaches.map((coach) => getCoachDetail(coach.id))
     );
 
-    const coachesWithDetails = results.map((result) => {
-      if (result.value.status === "success") {
-        return {
-          ...result.value.data,
-        };
-      }
-    });
-
-    coachList.value = coachesWithDetails;
+    coachList.value = results
+      .filter((result) => result.status === "fulfilled" && result.value.status === "success")
+      .map((result) => result.value.data);
   } catch (error) {
     let msg = error.message;
 
