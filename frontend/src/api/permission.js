@@ -12,3 +12,6 @@ export const setUserRoles = (id, roles, reset = false) =>
 export const getUserPermissions = (id) => request.get(`admin/users/${id}/permissions`);
 export const updateUserRanges = (id, ranges) =>
   request.put(`admin/users/${id}/permission/ranges`, { ranges });
+
+export const getPermissionHistory = (type, target, before) =>
+  request.get("admin/permission/history", { params: { type, target, before } });

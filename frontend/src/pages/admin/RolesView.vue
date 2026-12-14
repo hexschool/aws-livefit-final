@@ -20,19 +20,26 @@
             <span v-if="!role.ranges.length" class="text-sm text-amber-300">未開放服務</span>
           </div>
         </div>
-        <span v-if="role.locked" class="text-sm text-primary-400 md:text-center">系統保留</span>
-        <RouterLink v-else :to="`/admin/roles/${role.name}/edit`" class="rounded-lg border border-secondary-600 py-2 text-center text-secondary-500 hover:bg-secondary-800 hover:text-black">
-          編輯權限
-        </RouterLink>
+        <div class="flex flex-col gap-2">
+          <span v-if="role.locked" class="text-sm text-primary-400 md:text-center">系統保留</span>
+          <RouterLink v-else :to="`/admin/roles/${role.name}/edit`" class="rounded-lg border border-secondary-600 py-2 text-center text-secondary-500 hover:bg-secondary-800 hover:text-black">
+            編輯權限
+          </RouterLink>
+          <button type="button" class="py-1 text-sm text-primary-200 hover:underline"
+            @click="historyTarget = { type: 'role', key: role.name, label: role.cht_name + ' · ' + role.name }">異動紀錄</button>
+        </div>
       </li>
     </ul>
+    <PermissionHistory v-if="historyTarget" :target="historyTarget" :roles="roles" @close="historyTarget = null" />
   </section>
 </template>
 
 <script setup>
+import PermissionHistory from "./PermissionHistory.vue";
 import { onMounted, ref } from "vue";
 import { getRoles } from "../../api/permission.js";
 
+const historyTarget = ref(null);
 const roles = ref([]);
 const error = ref("");
 onMounted(async () => {

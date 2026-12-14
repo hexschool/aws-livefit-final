@@ -34,13 +34,17 @@
           </span>
           <span v-if="user.customized" class="rounded-md border border-secondary-600 px-2.5 py-1 text-sm text-secondary-500">個別設定</span>
         </div>
-        <div v-if="canEdit(user)" class="flex gap-2">
-          <button class="flex-1 rounded-lg border border-secondary-600 text-secondary-500 py-2 hover:bg-secondary-800 hover:text-black"
-            @click="edit(user)">編輯角色</button>
-          <button v-if="manageRoles" class="flex-1 rounded-lg border border-primary-500 py-2 hover:bg-primary-700"
-            @click="personal = user">個人權限</button>
+        <div class="flex flex-col gap-2">
+          <div v-if="canEdit(user)" class="flex gap-2">
+            <button class="flex-1 rounded-lg border border-secondary-600 text-secondary-500 py-2 hover:bg-secondary-800 hover:text-black"
+              @click="edit(user)">編輯角色</button>
+            <button v-if="manageRoles" class="flex-1 rounded-lg border border-primary-500 py-2 hover:bg-primary-700"
+              @click="personal = user">個人權限</button>
+          </div>
+          <span v-else class="text-sm text-primary-400 md:text-center">{{ user.id === session.id ? "目前帳號" : "受保護" }}</span>
+          <button v-if="manageRoles" type="button" class="py-1 text-sm text-primary-200 hover:underline"
+            @click="historyTarget = { type: 'user', key: user.id, label: user.name + ' · ' + user.email }">異動紀錄</button>
         </div>
-        <span v-else class="text-sm text-primary-400 md:text-center">{{ user.id === session.id ? "目前帳號" : "受保護" }}</span>
       </div>
     </div>
     <nav v-if="pages > 1" class="mt-6 flex items-center justify-center gap-6" aria-label="會員分頁">
@@ -84,10 +88,12 @@
         </div>
       </form>
     </dialog>
+    <PermissionHistory v-if="historyTarget" :target="historyTarget" :roles="roles" @close="historyTarget = null" />
   </section>
 </template>
 
 <script setup>
+import PermissionHistory from "./PermissionHistory.vue";
 import { computed, onMounted, ref } from "vue";
 import UserPermissions from "./UserPermissions.vue";
 import { getRoles, getUsers, getUserPermissions, setUserRoles } from "../../api/permission.js";
@@ -99,6 +105,7 @@ const page = ref(1);
 const pages = ref(0);
 const total = ref(0);
 const users = ref([]);
+const historyTarget = ref(null);
 const roles = ref([]);
 const busy = ref(false);
 const saving = ref(false);

@@ -49,11 +49,14 @@ docker compose -p livefit-coach-preview exec -T backend node scripts/seed-previe
 4. 到 [編輯教練角色](http://localhost:3080/admin/roles/coach/edit) 勾選服務，影響掛上這個角色的會員。同一人可以掛多個角色，服務合併後再套用個人設定。變更這個人掛的角色會重設個人設定，須先確認。
 5. 想讓助教協助審核，到 [角色管理](http://localhost:3080/admin/roles) 新增「助教」，英文名稱填 `assistant`，只勾選「使用者管理」。再回使用者管理指派此角色。助教可授予或撤銷一般會員的教練資格，不能調整自己、受保護的帳號、個人權限或其他後台角色。
 6. 當會員失去最後一項教練服務，公開教練頁會隱藏，停止接受新報名。既有課程、報名與教練資料都保留。切回會員分頁或重新整理就能看到變化。
+7. 用最高管理者點會員那一列的「異動紀錄」，查看指派角色、個人加開或停用的時間與操作人。要查整個角色開放了哪些服務，請到 [角色管理](http://localhost:3080/admin/roles) 點同一角色的「異動紀錄」。首次操作前會顯示「尚無權限異動紀錄」。
 
 停止預覽請執行 `docker compose -p livefit-coach-preview stop`。重建模擬器後需重新執行初始化，本機圖片不會永久保存。
 
 ### 開發備註
 
+- 後台請求依序通過登入、權限檢查及 [欄位驗證](backend/validators)。Controller 只傳遞驗證過的資料與目前使用者，Service 負責業務規則，Repository 負責資料庫。更新教練簡介與技能使用同一筆交易。
+- `GET /api/admin/permission/history` 限有 `admin_role_management` 的人呼叫。用 `type=user&target=會員UUID` 或 `type=role&target=角色代碼` 查詢。每次最多回傳 10 筆，由新到舊。有下一頁時，把 `next` 字串原樣傳給 `before`。異動前後值來自當時的紀錄，操作人姓名及權限代碼對應的中文名稱取自現有資料。可展開操作人 ID 核對身分。
 - `USER_ROLE` 記錄每個人掛的角色，`ROLE_RANGE` 對應 `SYSTEM_RANGE` 裡可勾選的服務。`USER_RANGE` 只記錄個人加開或停用的項目。教練服務須先有教練角色或具教練服務的角色。
 - `GET /api/users/profile` 回傳目前授權。每次受保護的請求都重新查權限。`USER.role` 只在首次匯入舊資料時讀取，JWT 與個人資料中的 `role` 僅供相容顯示。
 - [通用計算](backend/services/rbac.js) 合併角色與個人例外。[教練規則](backend/services/coach-policy.js) 判斷個人能否加開教練服務。公開清單與新報名依 `COACH.is_active` 篩選。
