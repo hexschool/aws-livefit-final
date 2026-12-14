@@ -1,4 +1,7 @@
 const bcrypt = require('bcrypt')
+const { accessFor } = require('../services/access')
+const { accessRelations } = require('../db/access-relations')
+const { displayRole } = require('../services/coach-policy')
 const { IsNull, In } = require('typeorm')
 
 const config = require('../config/index')
@@ -54,7 +57,7 @@ class UsersController {
       const newUser = userRepository.create({
         name,
         email,
-        role: 'USER',
+        roles: [{ name: 'member' }],
         password: hashPassword
       })
       const savedUser = await userRepository.save(newUser)
@@ -96,7 +99,8 @@ class UsersController {
       }
       const userRepository = dataSource.getRepository('User')
       const existingUser = await userRepository.findOne({
-        select: ['id', 'name', 'password', 'role'],
+        select: ['id', 'name', 'password'],
+        relations: accessRelations,
         where: { email }
       })
 
@@ -118,7 +122,7 @@ class UsersController {
       }
       const token = await generateJWT({
         id: existingUser.id,
-        role: existingUser.role
+        role: displayRole(accessFor(existingUser))
       }, config.get('secret.jwtSecret'), {
         expiresIn: `${config.get('secret.jwtExpiresDay')}`
       })
@@ -139,23 +143,11 @@ class UsersController {
   }
 
   static async getProfile (req, res, next) {
-    try {
-      const { id } = req.user
-      const userRepository = dataSource.getRepository('User')
-      const user = await userRepository.findOne({
-        select: ['name', 'email'],
-        where: { id }
-      })
-      res.status(200).json({
-        status: 'success',
-        data: {
-          user
-        }
-      })
-    } catch (error) {
-      logger.error('取得使用者資料錯誤:', error)
-      next(error)
-    }
+    const { id, name, email } = req.user
+    res.json({
+      status: 'success',
+      data: { user: { id, name, email, role: displayRole(req.access), ...req.access } }
+    })
   }
 
   static async getCreditPackage (req, res, next) {

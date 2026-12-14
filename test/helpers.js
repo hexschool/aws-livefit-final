@@ -14,7 +14,18 @@ const BASE_URL = process.env.API_BASE_URL || 'http://localhost:8080';
 /** 回傳一個指向受測 server 的 supertest client */
 const api = () => request(BASE_URL);
 
-const userTokens = new Map();
+let adminToken;
+async function adminAuth() {
+  if (!['http://localhost:3080', 'http://127.0.0.1:3080'].includes(BASE_URL)) {
+    throw new Error('測試管理員只限本機預覽資料庫');
+  }
+  if (!adminToken) {
+    const { token, res } = await login('admin@example.test', 'LiveFit2026');
+    expectSuccess(res);
+    adminToken = token;
+  }
+  return { Authorization: `Bearer ${adminToken}` };
+}
 const rand = () => Math.random().toString(36).slice(2, 10);
 const randEmail = () => `student_${Date.now()}_${rand()}@example.com`;
 const randName = (prefix = '測試') => `${prefix}${rand()}`;
@@ -64,13 +75,12 @@ async function signupAndLogin(overrides = {}) {
   const { token, res } = await login(user.email, user.password);
   expectSuccess(res);
   const payload = jwt.decode(token);
-  userTokens.set(payload.id, token);
   return { token, userId: payload.id, ...user, loginRes: res };
 }
 
-/** 建一個技能（public 管理端點），回傳 { id, name } */
+/** 由管理員建一個技能，回傳 { id, name } */
 async function createSkill(name = randName('技能')) {
-  const res = await api().post('/api/coaches/skill').send({ name });
+  const res = await api().post('/api/admin/skills').set(await adminAuth()).send({ name });
   expectSuccess(res);
   return { id: res.body.data.id, name, res };
 }
@@ -88,14 +98,9 @@ async function createCreditPackage(overrides = {}) {
   return { id: res.body.data.id, ...pkg, res };
 }
 
-/** 以本人登入權限升級成教練（AWS 版） */
-async function promoteToCoach(userId, overrides = {}) {
-  const body = {
-    experience_years: 3,
-    description: '一位用 API 生出來的教練',
-    ...overrides,
-  };
-  return api().post(`/api/admin/coaches/${userId}`).set('Authorization', `Bearer ${userTokens.get(userId)}`).send(body);
+/** 由管理員授予教練資格 */
+async function promoteToCoach(userId) {
+  return api().post(`/api/admin/coaches/${userId}`).set(await adminAuth()).send({});
 }
 
 /**
@@ -164,6 +169,7 @@ function cancelBooking(token, courseId) {
 
 module.exports = {
   BASE_URL,
+  adminAuth,
   api,
   rand,
   randEmail,

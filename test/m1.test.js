@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * 里程碑 M1 合約測試：種資料 API（技能與方案 CRUD，全 public）+ M0 healthcheck
+ * 里程碑 M1 合約測試：種資料 API（技能與方案 CRUD）+ M0 healthcheck
  * ============================================================================
  *
  * 這個檔案在測什麼：
@@ -21,6 +21,7 @@
  */
 const {
   api,
+  adminAuth,
   randName,
   expectSuccess,
   expectFailed,
@@ -38,7 +39,7 @@ describe('M0 健康檢查', () => {
   });
 });
 
-describe('M1 技能管理（POST / GET / DELETE /api/coaches/skill，public）', () => {
+describe('M1 技能管理（公開查詢、管理員新增與刪除）', () => {
   test('新增技能成功後，技能列表查得到這筆資料（id 與 name）', async () => {
     const skill = await createSkill();
 
@@ -55,19 +56,19 @@ describe('M1 技能管理（POST / GET / DELETE /api/coaches/skill，public）',
   test('用已存在的技能名稱再新增一次，會被拒絕（失敗回應）', async () => {
     const skill = await createSkill();
 
-    const dupRes = await api().post('/api/coaches/skill').send({ name: skill.name });
+    const dupRes = await api().post('/api/admin/skills').set(await adminAuth()).send({ name: skill.name });
     expectFailed(dupRes);
   });
 
   test('新增技能沒帶 name 欄位，會被拒絕（失敗回應）', async () => {
-    const res = await api().post('/api/coaches/skill').send({});
+    const res = await api().post('/api/admin/skills').set(await adminAuth()).send({});
     expectFailed(res);
   });
 
   test('刪除技能成功後，技能列表不再出現這筆資料', async () => {
     const skill = await createSkill();
 
-    const delRes = await api().delete(`/api/coaches/skill/${skill.id}`);
+    const delRes = await api().delete(`/api/admin/skills/${skill.id}`).set(await adminAuth());
     expectSuccess(delRes);
 
     const listRes = await api().get('/api/coaches/skill');
@@ -77,7 +78,7 @@ describe('M1 技能管理（POST / GET / DELETE /api/coaches/skill，public）',
   });
 
   test('刪除一個不存在的技能 id（uuid 格式正確但查無資料），會被拒絕（失敗回應）', async () => {
-    const res = await api().delete(`/api/coaches/skill/${FAKE_UUID}`);
+    const res = await api().delete(`/api/admin/skills/${FAKE_UUID}`).set(await adminAuth());
     expectFailed(res);
   });
 });

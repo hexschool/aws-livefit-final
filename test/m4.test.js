@@ -35,6 +35,10 @@ describe('M4 公開瀏覽', () => {
   beforeAll(async () => {
     coach = await makeCoach();
     skill = await createSkill();
+    // 管理者只授權，資歷由教練本人填寫。
+    expectSuccess(await api().put('/api/admin/coaches')
+      .set('Authorization', `Bearer ${coach.token}`)
+      .send({ experience_years: 3, description: '教練簡介', skill_ids: [skill.id], profile_image_url: 'https://example.com/coach.png' }));
     futureCourse = await createCourse(coach.token, skill.id); // 預設 7 天後開課
 
     // 取得這位教練在「教練列表」裡的 coach id：

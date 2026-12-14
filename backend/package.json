@@ -5,6 +5,7 @@
   "description": "LiveFit AWS 完成版後端",
   "scripts": {
     "start": "node ./bin/www.js",
+    "db:rbac": "node ./scripts/init-rbac.js",
     "test": "jest --runInBand",
     "test:m1": "jest test/m1.test.js --runInBand",
     "test:m2": "jest test/m2.test.js --runInBand",

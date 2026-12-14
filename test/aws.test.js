@@ -21,7 +21,7 @@ test('未登入者不能取得 S3 上傳權限', async () => {
   expect((await api().post('/api/upload').send({ content_type: 'image/png', size: png.length })).status).toBe(401)
 })
 test('拒絕超大檔案與不支援的格式', async () => {
-  const user = await signupAndLogin()
+  const user = await makeCoach()
   for (const body of [{ content_type: 'image/svg+xml', size: 20 }, { content_type: 'image/png', size: 2097153 }]) {
     expect((await api().post('/api/upload').set(auth(user)).send(body)).status).toBe(400)
   }
@@ -48,18 +48,18 @@ test('PUT→驗證→儲存→再次讀取照片；DB 保存 key 而非簽名網
   } finally { await db.end() }
 })
 test('不能使用別人的 S3 key 或替別人升級教練', async () => {
-  const owner = await signupAndLogin(), other = await signupAndLogin()
+  const owner = await makeCoach(), other = await makeCoach()
   const key = await upload(owner)
   expect((await api().post('/api/upload/confirm').set(auth(other)).send({ key })).status).toBe(403)
   expect((await api().post(`/api/admin/coaches/${owner.userId}`).set(auth(other)).send({ experience_years: 1, description: '不應成功' })).status).toBe(403)
 })
 test('不能將非圖片內容假冒成 PNG', async () => {
-  const user = await signupAndLogin()
+  const user = await makeCoach()
   const key = await upload(user, Buffer.from('<script>alert(1)</script>'))
   expect((await api().post('/api/upload/confirm').set(auth(user)).send({ key })).status).toBe(400)
 })
 test('照片未上傳完成不能儲存', async () => {
-  const user = await signupAndLogin()
+  const user = await makeCoach()
   const ticket = await api().post('/api/upload').set(auth(user)).send({ content_type: 'image/png', size: png.length })
   expect((await api().post('/api/upload/confirm').set(auth(user)).send({ key: ticket.body.data.key })).status).toBe(400)
 })

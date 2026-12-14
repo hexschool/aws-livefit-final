@@ -1,3 +1,5 @@
+const { accessFor } = require('../services/access')
+const { accessRelations } = require('../db/access-relations')
 const jwt = require('jsonwebtoken')
 
 const PERMISSION_DENIED_STATUS_CODE = 401
@@ -47,7 +49,7 @@ module.exports = ({
     logger.error('[AuthV2] secret is required and must be a string.')
     throw new Error('[AuthV2] secret is required and must be a string.')
   }
-  if (!userRepository || typeof userRepository !== 'object' || typeof userRepository.findOneBy !== 'function') {
+  if (!userRepository || typeof userRepository !== 'object' || typeof userRepository.findOne !== 'function') {
     logger.error('[AuthV2] userRepository is required and must be a function.')
     throw new Error('[AuthV2] userRepository is required and must be a function.')
   }
@@ -69,11 +71,16 @@ module.exports = ({
     }
     try {
       const verifyResult = await verifyJWT(token, secret)
-      const user = await userRepository.findOneBy({ id: verifyResult.id })
+      if (!verifyResult.id) throw generateError(401, FailedMessageMap.invalid)
+      const user = await userRepository.findOne({
+        where: { id: verifyResult.id },
+        relations: accessRelations
+      })
       if (!user) {
         next(generateError(PERMISSION_DENIED_STATUS_CODE, FailedMessageMap.invalid))
         return
       }
+      req.access = accessFor(user)
       req.user = user
       next()
     } catch (error) {

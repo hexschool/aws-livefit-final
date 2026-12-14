@@ -22,6 +22,7 @@ class CoursesController {
           }
         },
         where: {
+          User: { Coach: { is_active: true } },
           start_at: LessThanOrEqual(new Date()),
           end_at: MoreThan(new Date())
         },
@@ -58,7 +59,8 @@ class CoursesController {
       const courseRepo = dataSource.getRepository('Course')
       const course = await courseRepo.findOne({
         where: {
-          id: courseId
+          id: courseId,
+          User: { Coach: { is_active: true } }
         }
       })
       if (!course) {

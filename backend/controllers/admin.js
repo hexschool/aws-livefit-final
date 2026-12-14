@@ -57,7 +57,7 @@ class AdminController {
       }
       const userRepository = dataSource.getRepository('User')
       const existingUser = await userRepository.findOne({
-        select: ['id', 'name', 'role'],
+        select: ['id', 'name'],
         where: { id }
       })
       if (!existingUser) {
@@ -329,6 +329,7 @@ class AdminController {
         return
       }
       const updateCourse = await courseRepo.update({
+        user_id: id,
         id: courseId
       }, {
         skill_id: skillId,
@@ -354,88 +355,6 @@ class AdminController {
         status: 'success',
         data: {
           course: savedCourse
-        }
-      })
-    } catch (error) {
-      logger.error(error)
-      next(error)
-    }
-  }
-
-  static async postCoach (req, res, next) {
-    try {
-      const { userId } = req.params
-      const profileImageKey = req.body.profile_image_key || null
-      if (profileImageKey) await photos.validatePhoto(profileImageKey, req.user.id)
-      const { experience_years: experienceYears, description, profile_image_url: profileImageUrl = null } = req.body
-      if (isUndefined(experienceYears) || isNotValidInteger(experienceYears) || isUndefined(description) || isNotValidSting(description)) {
-        logger.warn('欄位未填寫正確')
-        res.status(400).json({
-          status: 'failed',
-          message: '欄位未填寫正確'
-        })
-        return
-      }
-      if (!profileImageKey && profileImageUrl && !isNotValidSting(profileImageUrl) && !profileImageUrl.startsWith('https')) {
-        logger.warn('大頭貼網址錯誤')
-        res.status(400).json({
-          status: 'failed',
-          message: '欄位未填寫正確'
-        })
-        return
-      }
-      const userRepository = dataSource.getRepository('User')
-      const existingUser = await userRepository.findOne({
-        select: ['id', 'name', 'role'],
-        where: { id: userId }
-      })
-      if (!existingUser) {
-        logger.warn('使用者不存在')
-        res.status(400).json({
-          status: 'failed',
-          message: '使用者不存在'
-        })
-        return
-      } else if (existingUser.role === 'COACH') {
-        logger.warn('使用者已經是教練')
-        res.status(409).json({
-          status: 'failed',
-          message: '使用者已經是教練'
-        })
-        return
-      }
-      const coachRepo = dataSource.getRepository('Coach')
-      const newCoach = coachRepo.create({
-        user_id: userId,
-        experience_years: experienceYears,
-        description,
-        profile_image_key: profileImageKey,
-        profile_image_url: profileImageKey ? null : profileImageUrl
-      })
-      const updatedUser = await userRepository.update({
-        id: userId,
-        role: 'USER'
-      }, {
-        role: 'COACH'
-      })
-      if (updatedUser.affected === 0) {
-        logger.warn('更新使用者失敗')
-        res.status(400).json({
-          status: 'failed',
-          message: '更新使用者失敗'
-        })
-        return
-      }
-      const savedCoach = await coachRepo.save(newCoach)
-      const savedUser = await userRepository.findOne({
-        select: ['name', 'role'],
-        where: { id: userId }
-      })
-      res.status(201).json({
-        status: 'success',
-        data: {
-          user: savedUser,
-          coach: savedCoach
         }
       })
     } catch (error) {

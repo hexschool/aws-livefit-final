@@ -43,6 +43,7 @@ class CoachesController {
             name: true
           }
         },
+        where: { is_active: true },
         take: perToInt,
         skip: (pageToInt - 1) * perToInt,
         relations: {
@@ -84,12 +85,12 @@ class CoachesController {
           created_at: true,
           updated_at: true,
           User: {
-            name: true,
-            role: true
+            name: true
           }
         },
         where: {
-          id: coachId
+          id: coachId,
+          is_active: true
         },
         relations: {
           User: true
@@ -122,7 +123,7 @@ class CoachesController {
       res.status(200).json({
         status: 'success',
         data: {
-          user: coach.User,
+          user: { ...coach.User, role: 'COACH' },
           coach: {
             id: coach.id,
             user_id: coach.user_id,
@@ -160,7 +161,8 @@ class CoachesController {
           }
         },
         where: {
-          id: coachId
+          id: coachId,
+          is_active: true
         },
         relations: {
           User: true

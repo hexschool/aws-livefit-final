@@ -10,9 +10,12 @@ const auth = require('../middlewares/auth')({
   logger
 })
 
+const rbac = require('../middlewares/rbac')
 const router = express.Router()
 
-router.post('/', auth, uploadController.postUploadImage)
-router.post('/confirm', auth, uploadController.confirmUpload)
+router.use(auth, rbac({ system: 'coach_system', ranges: ['coach_profile'] }))
+
+router.post('/', uploadController.postUploadImage)
+router.post('/confirm', uploadController.confirmUpload)
 
 module.exports = router

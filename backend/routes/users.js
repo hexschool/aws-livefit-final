@@ -11,18 +11,20 @@ const auth = require('../middlewares/auth')({
   logger
 })
 
+const member = require('../middlewares/rbac')({ system: 'user_system', ranges: ['member_center'] })
+
 router.post('/signup', usersController.postSignup)
 
 router.post('/login', usersController.postLogin)
 
 router.get('/profile', auth, usersController.getProfile)
 
-router.get('/credit-package', auth, usersController.getCreditPackage)
+router.get('/credit-package', auth, member, usersController.getCreditPackage)
 
-router.put('/profile', auth, usersController.putProfile)
+router.put('/profile', auth, member, usersController.putProfile)
 
-router.put('/password', auth, usersController.putPassword)
+router.put('/password', auth, member, usersController.putPassword)
 
-router.get('/courses', auth, usersController.getCourseBooking)
+router.get('/courses', auth, member, usersController.getCourseBooking)
 
 module.exports = router

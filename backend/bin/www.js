@@ -42,6 +42,7 @@ server.on('error', onError)
 async function start () {
   try {
     await dataSource.initialize()
+    if (config.get('db.synchronize')) await require('../db/rbac').prepareLocalDatabase(dataSource)
     server.listen(port, () => logger.info({ port }, '伺服器與資料庫已就緒'))
   } catch (error) {
     logger.error({ errorCode: error.code }, '資料庫啟動失敗')

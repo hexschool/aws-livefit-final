@@ -20,6 +20,7 @@ jobs:
       - name: Start local PostgreSQL and AWS emulator
         run: docker compose up -d --build --wait
       - run: node backend/scripts/init-local-aws.js
+      - run: docker compose exec -T backend node scripts/seed-preview.js
       - run: npm run test:contracts
       - run: npm run test:aws
       - name: Show service logs on failure

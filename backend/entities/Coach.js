@@ -14,6 +14,7 @@ module.exports = new EntitySchema({
       unique: true,
       nullable: false
     },
+    is_active: { type: 'boolean', nullable: true },
     experience_years: {
       type: 'integer',
       nullable: false
