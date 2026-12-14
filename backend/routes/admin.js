@@ -27,6 +27,7 @@ router.get('/users/list', manageUsers, permissions.listUsers, permission.listUse
 router.get('/users/:userId/permissions', manageRoles, permissions.user, permission.getUserPermissions)
 router.put('/users/:userId/permission/ranges', manageRoles, permissions.setUserRanges, permission.setUserRanges)
 router.put('/users/:userId/permission/roles', manageUsers, permissions.setUserRoles, permission.setUserRoles)
+router.get('/permission/history', manageRoles, permissions.history, permission.history)
 router.get('/permission/roles', manageUsers, permission.listRoles)
 router.get('/permission/ranges', manageRoles, permissions.listRanges, permission.listRanges)
 router.post('/permission/role', manageRoles, permissions.createRole, permission.createRole)

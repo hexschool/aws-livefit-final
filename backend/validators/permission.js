@@ -12,7 +12,18 @@ const roleInfo = {
   description: Joi.string().trim().allow('').max(200).default('')
 }
 
+// 分頁保留 PostgreSQL bigint 的字串精度。
+const before = Joi.string().pattern(/^[1-9]\d{0,18}$/).custom((id, helpers) =>
+  BigInt(id) <= 9223372036854775807n ? id : helpers.error('any.invalid'))
+
 module.exports = {
+  history: validate({
+    query: Joi.object({
+      type: Joi.string().valid('user', 'role').required(),
+      target: Joi.when('type', { is: 'user', then: userId.length(36).required(), otherwise: roleName.required() }),
+      before
+    })
+  }, '請確認查詢對象與分頁編號'),
   listUsers: validate({
     query: Joi.object({
       q: Joi.string().max(320).allow('').default(''),

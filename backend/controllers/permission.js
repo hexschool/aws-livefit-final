@@ -3,6 +3,7 @@ const role = require('../services/role')
 const permission = require('../services/permission')
 
 module.exports = {
+  history: action(req => permission.history(req.input.query)),
   listUsers: action(req => permission.listUsers(req.input.query)),
   listRoles: action(() => role.listRoles()),
   listRanges: action(req => role.listRanges(req.input.query.role)),

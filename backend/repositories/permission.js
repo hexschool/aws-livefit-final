@@ -13,6 +13,21 @@ function reader (manager) {
     role: name => roles.findOne({ where: { name }, relations: roleRelations }),
     rolesByName: names => roles.findBy({ name: In(names) }),
     user: id => users.findOne({ where: { id }, relations: accessRelations }),
+    history (type, target, before, limit) {
+      // 操作者可能已離開平台，保留原始識別碼，僅補上目前的顯示名稱。
+      const query = manager.createQueryBuilder('PermissionAudit', 'audit')
+        .leftJoin('User', 'actor', 'actor.id = audit.actor_id')
+        .select('audit.id', 'id')
+        .addSelect('audit.created_at', 'created_at')
+        .addSelect('audit.actor_id', 'actor_id')
+        .addSelect('actor.name', 'actor_name')
+        .addSelect('audit.action', 'action')
+        .addSelect('audit.before_state', 'before_state')
+        .addSelect('audit.after_state', 'after_state')
+        .where('audit.target_type = :type AND audit.target_key = :target', { type, target })
+      if (before) query.andWhere('audit.id < :before', { before })
+      return query.orderBy('audit.id', 'DESC').limit(limit).getRawMany()
+    },
     search (text, page, size) {
       const match = ILike('%' + text.trim() + '%')
       return users.findAndCount({

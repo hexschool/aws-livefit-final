@@ -89,4 +89,11 @@ async function setUserRanges (actor, userId, ids) {
   })
 }
 
-module.exports = { listUsers, setUserRoles, getUserPermissions, setUserRanges }
+async function history ({ type, target, before }) {
+  const limit = 10
+  const rows = await repository.history(type, target, before, limit + 1)
+  const entries = rows.slice(0, limit)
+  return { entries, next: rows.length > limit ? entries.at(-1).id : null }
+}
+
+module.exports = { history, listUsers, setUserRoles, getUserPermissions, setUserRanges }

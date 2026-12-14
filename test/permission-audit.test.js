@@ -78,3 +78,60 @@ test('舊欄位保持 USER，登入、個人資料與公開頁照目前權限顯
   expect(result.body.data.user.role).toBe('USER')
   expect((await api().get('/api/coaches/' + id)).status).toBe(400)
 })
+
+const historyUrl = '/api/admin/permission/history'
+const read = (query, actor = admin) => api().get(historyUrl).set(actor).query(query)
+
+test('只回傳指定角色的異動，包含操作者、時間與前後值', async () => {
+  const name = 'history_' + rand()
+  const create = { name, cht_name: '測試角色' + rand(), ranges: [grantsByCode.coach_courses] }
+  expectSuccess(await api().post('/api/admin/permission/role').set(admin).send(create))
+  const result = await read({ type: 'role', target: name })
+  expectSuccess(result)
+  expect(result.body.data).toEqual({
+    entries: [{
+      id: expect.stringMatching(/^\d+$/),
+      created_at: expect.any(String),
+      actor_id: actorId,
+      actor_name: expect.any(String),
+      action: 'role.create',
+      before_state: null,
+      after_state: { label: create.cht_name, description: '', ranges: ['coach_courses'] }
+    }],
+    next: null
+  })
+})
+
+test('依會員逐頁查看，新增異動不會讓下一頁重複或跳號', async () => {
+  const user = await signupAndLogin()
+  const query = { type: 'user', target: user.userId }
+  expect((await read(query)).body.data).toEqual({ entries: [], next: null })
+  const update = roles => api().put('/api/admin/users/' + user.userId + '/permission/roles').set(admin).send({ roles })
+  for (let i = 0; i < 11; i++) expectSuccess(await update(i % 2 ? [] : ['coach']))
+  const first = (await read(query)).body.data
+  expect(first.entries).toHaveLength(10)
+  expect(first.next).toBe(first.entries.at(-1).id)
+  expectSuccess(await update([]))
+  const second = (await read({ ...query, before: first.next })).body.data
+  expect(second.entries).toHaveLength(1)
+  expect(second.next).toBeNull()
+  const combined = [...first.entries, ...second.entries]
+  expect(combined.every((row, i) => !i || BigInt(row.id) < BigInt(combined[i - 1].id))).toBe(true)
+  expect(second.entries[0].before_state.roles).toEqual(['member'])
+  expect(second.entries[0].after_state.roles).toEqual(['coach', 'member'])
+})
+
+test('僅有使用者管理的助教不能查紀錄，無效目標與游標也不接受', async () => {
+  const staff = await signupAndLogin()
+  const query = { type: 'user', target: staff.userId }
+  expect((await api().get(historyUrl).query(query)).status).toBe(401)
+  const actor = { Authorization: 'Bearer ' + staff.token }
+  expect((await read(query, actor)).status).toBe(403)
+  const url = '/api/admin/users/' + staff.userId + '/permission/ranges'
+  expectSuccess(await api().put(url).set(admin).send({ ranges: [grantsByCode.admin_user_management] }))
+  expect((await read(query, actor)).status).toBe(403)
+  for (const invalid of [{}, { type: 'role' }, { type: 'user', target: 'bad' },
+    { ...query, type: 'unknown' }, { ...query, before: '9223372036854775808' }, { ...query, before: '0' }]) {
+    expect((await read(invalid)).status).toBe(400)
+  }
+})
