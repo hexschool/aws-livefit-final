@@ -226,3 +226,18 @@ test('教練表單僅接收允許欄位，錯誤技能 ID 或非 HTTPS 網址不
   expect(saved.body.data.id).not.toBe('ignored')
   expect(saved.body.data.skill_ids).toEqual([skill.id])
 })
+
+test('更新教練資料時找不到技能，簡介與原有技能一起保留', async () => {
+  const user = await signupAndLogin()
+  expectSuccess(await assign(admin, user, ['coach']))
+  const skill = await createSkill()
+  const initial = {
+    skill_ids: [skill.id], description: '原本的簡介', experience_years: 3,
+    profile_image_url: 'https://example.com/coach.jpg'
+  }
+  const save = data => api().put('/api/admin/coaches').set(auth(user)).send(data)
+  expectSuccess(await save(initial))
+  const invalid = { ...initial, description: '不應寫入', skill_ids: [require('node:crypto').randomUUID()] }
+  expect((await save(invalid)).status).toBe(400)
+  expect((await coach(user)).body.data).toMatchObject(initial)
+})

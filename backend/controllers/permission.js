@@ -1,14 +1,6 @@
+const action = require('./action')
 const role = require('../services/role')
 const permission = require('../services/permission')
-
-function action (handler, status = 200) {
-  return async (req, res, next) => {
-    try {
-      const data = await handler(req)
-      res.status(status).json({ status: 'success', data })
-    } catch (error) { next(error) }
-  }
-}
 
 module.exports = {
   listUsers: action(req => permission.listUsers(req.input.query)),

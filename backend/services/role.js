@@ -1,7 +1,8 @@
+const fail = require('../utils/fail')
 const repository = require('../repositories/permission')
 const { groupRanges } = require('./access')
 const { isCoachRange } = require('./coach-policy')
-const { fail, choices, selectedRanges, changePermission } = require('./permission-rules')
+const { choices, selectedRanges, changePermission } = require('./permission-rules')
 
 const reserved = new Set(['member', 'coach', 'admin'])
 const fixed = new Set(['member', 'admin'])

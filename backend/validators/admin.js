@@ -33,6 +33,11 @@ module.exports = {
   createCourse: validate({ body: course }),
   updateCourse: validate({ params: courseId, body: course }),
   courseDetail: validate({ params: courseId }),
-  revenue: validate({ query: Joi.object({ month: Joi.string().valid(...months).required() }) }),
+  revenue: validate({ query: Joi.object({
+    month: Joi.string().custom((name, helpers) => {
+      const index = months.indexOf(name)
+      return index < 0 ? helpers.error('any.invalid') : index
+    }).required()
+  }) }),
   updateProfile: validate({ body: profile })
 }

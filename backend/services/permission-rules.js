@@ -1,9 +1,9 @@
+const fail = require('../utils/fail')
 const { isDeepStrictEqual } = require('node:util')
 const repository = require('../repositories/permission')
 const { accessFor, groupRanges } = require('./access')
 const { hasAllowPermission } = require('./rbac')
 
-const fail = (status, message) => { throw Object.assign(new Error(message), { status }) }
 const editable = item => item.system !== 'user_system' && item.name !== 'admin_role_management'
 const managesRoles = access => hasAllowPermission(access, 'admin_system', ['admin_role_management'])
 
@@ -36,4 +36,4 @@ function changePermission (actor, required, execute) {
   })
 }
 
-module.exports = { choices, fail, editable, managesRoles, selectedRanges, changePermission }
+module.exports = { choices, editable, managesRoles, selectedRanges, changePermission }

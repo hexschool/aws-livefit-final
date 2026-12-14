@@ -1,8 +1,9 @@
+const fail = require('../utils/fail')
 const repository = require('../repositories/permission')
 const { effectiveRanges, overrideDiff } = require('./rbac')
 const { accessFor, groupRanges } = require('./access')
 const { canUseCoachServices, isCoachRange } = require('./coach-policy')
-const { choices, fail, editable, managesRoles, selectedRanges, changePermission } = require('./permission-rules')
+const { choices, editable, managesRoles, selectedRanges, changePermission } = require('./permission-rules')
 
 const pageSize = 15
 
