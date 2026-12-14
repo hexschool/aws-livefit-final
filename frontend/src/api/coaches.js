@@ -16,9 +16,9 @@ export function getSkills() {
 }
 
 export function postSkill(data) {
-  return request.post(`coaches/skill`, data);
+  return request.post(`admin/skills`, data);
 }
 
 export function deleteSkill(id) {
-  return request.delete(`coaches/skill/${id}`);
+  return request.delete(`admin/skills/${id}`);
 }

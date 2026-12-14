@@ -50,7 +50,7 @@
   -webkit-user-select: none;
   -moz-user-select: none;
   -ms-user-select: none;
-  font-family: "Noto Sans TC, ui-sans-serif, system-ui, sans-serif";
+  font-family: "Noto Sans TC", ui-sans-serif, system-ui, sans-serif;
 }
 
 html,

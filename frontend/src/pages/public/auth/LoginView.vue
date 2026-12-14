@@ -3,7 +3,7 @@
     <div class="flex w-full md:w-1/2 flex-col justify-center px-8 py-12">
       <div class="mx-auto w-full max-w-md space-y-6">
         <h6 class="text-4xl font-black text-primary-0 text-center">登入</h6>
-        <p class="text-xl text-primary-300 text-center">請出入您的帳號和密碼</p>
+        <p class="text-xl text-primary-300 text-center">請輸入您的帳號和密碼</p>
         <form @submit.prevent="login" class="space-y-4">
           <div class="flex flex-col gap-2">
             <label for="email" class="text-lg font-medium text-primary-300"
@@ -69,7 +69,7 @@ import { useUserStore } from "../../../stores/user.js";
 
 const { proxy } = getCurrentInstance();
 const router = useRouter();
-const { setCurrentUser } = useUserStore();
+const session = useUserStore();
 
 const user = ref({
   email: "",
@@ -80,25 +80,14 @@ async function login() {
   try {
     const { data } = await postLogin(user.value);
 
-    const { role, exp } = jwtDecode(data.token);
-
+    const { exp } = jwtDecode(data.token);
     setKeyFromCookie("token", data.token, exp);
-
-    setCurrentUser({
-      name: data.user.name,
-      role,
-    });
-
-    // 根據角色導向不同頁面
-    if (role === "COACH") {
-      router.push("/coach/profile");
-    } else if (role === "USER") {
-      router.push("/user/dashboard");
-    }
+    await session.refresh();
+    await router.push(session.adminHome || session.coachHome || "/user/dashboard");
   } catch (error) {
     let msg = error.message;
 
-    if (Object.hasOwn(error.response, "data")) {
+    if (error.response?.data) {
       const { status, message } = error.response.data;
       msg = message;
 
@@ -108,7 +97,7 @@ async function login() {
       }
     }
 
-    throw new Error(`[getCoachCourseList] error : ${msg}`);
+    swalHandler(proxy.$swal, msg);
   }
 }
 </script>

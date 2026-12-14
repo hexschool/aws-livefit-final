@@ -14,7 +14,7 @@
         </h1>
 
         <nav
-          class="hidden md:flex md:absolute md:left-1/2 md:transform md:-translate-x-1/2"
+          class="hidden md:flex whitespace-nowrap"
         >
           <ul class="flex gap-6">
             <li>
@@ -36,29 +36,36 @@
           </ul>
         </nav>
 
-        <div class="hidden md:flex items-center gap-6">
+        <div class="hidden md:flex items-center gap-2 xl:gap-5">
           <router-link
             v-if="!name"
             to="/login"
-            class="bg-secondary-800 hover:bg-secondary-700 text-primary-900 font-medium text-base leading-[150%] px-5 py-3 rounded transition-colors h-12 flex items-center justify-center"
+            class="bg-secondary-800 hover:bg-secondary-700 text-primary-900 font-medium text-base leading-[150%] px-3 py-3 rounded transition-colors h-12 flex items-center justify-center"
             >立即加入</router-link
           >
-          <p v-if="name" class="font-bold text-primary-0">
-            歡迎，{{ name }}您好！
+          <p v-if="name" class="hidden xl:block max-w-36 truncate font-bold text-primary-0" :title="name">
+            {{ name }}
           </p>
           <router-link
-            v-if="role === 'USER'"
+            v-if="hasPermission('member_center')"
             to="/user/dashboard"
-            class="bg-secondary-800 hover:bg-secondary-700 text-primary-900 font-medium text-base leading-[150%] px-5 py-3 rounded transition-colors h-12 flex items-center justify-center"
+            class="bg-secondary-800 hover:bg-secondary-700 text-primary-900 font-medium text-base leading-[150%] px-3 py-3 rounded transition-colors h-12 flex items-center justify-center"
           >
             會員介面
           </router-link>
           <router-link
-            v-if="role === 'COACH'"
-            to="/coach/profile"
-            class="bg-secondary-800 hover:bg-secondary-700 text-primary-900 font-medium text-base leading-[150%] px-5 py-3 rounded transition-colors h-12 flex items-center justify-center"
+            v-if="coachHome"
+            :to="coachHome"
+            class="bg-secondary-800 hover:bg-secondary-700 text-primary-900 font-medium text-base leading-[150%] px-3 py-3 rounded transition-colors h-12 flex items-center justify-center"
           >
             教練介面
+          </router-link>
+          <router-link
+            v-if="adminHome"
+            :to="adminHome"
+            class="bg-secondary-800 hover:bg-secondary-700 text-primary-900 font-medium text-base leading-[150%] px-3 py-3 rounded transition-colors h-12 flex items-center justify-center"
+          >
+            平台後台
           </router-link>
           <router-link
             v-if="name"
@@ -127,7 +134,7 @@
         >
           <ul class="flex flex-col gap-3 px-4">
             <li v-if="name">
-              <p class="font-bold text-primary-0">歡迎，{{ name }} 您好！</p>
+              <p class="hidden xl:block max-w-36 truncate font-bold text-primary-0" :title="name">歡迎，{{ name }} 您好！</p>
             </li>
             <li>
               <router-link
@@ -159,7 +166,7 @@
                 立即加入
               </router-link>
             </li>
-            <li v-if="role === 'USER'">
+            <li v-if="hasPermission('member_center')">
               <router-link
                 to="/user/dashboard"
                 @click="closeMobileMenu"
@@ -169,14 +176,24 @@
                 會員介面
               </router-link>
             </li>
-            <li v-if="role === 'COACH'">
+            <li v-if="coachHome">
               <router-link
-                to="/coach/profile"
+                :to="coachHome"
                 @click="closeMobileMenu"
                 class="inline-block py-2 text-neutral-300 hover:text-primary-0 transition-all font-medium text-base leading-[150%] border-b-2 border-transparent"
                 active-class="!font-bold !leading-[120%] !border-secondary-800 !text-primary-0"
               >
                 教練介面
+              </router-link>
+            </li>
+            <li v-if="adminHome">
+              <router-link
+                :to="adminHome"
+                @click="closeMobileMenu"
+                class="inline-block py-2 text-neutral-300 hover:text-primary-0 transition-all font-medium text-base leading-[150%] border-b-2 border-transparent"
+                active-class="!font-bold !leading-[120%] !border-secondary-800 !text-primary-0"
+              >
+                平台後台
               </router-link>
             </li>
             <li v-if="name">
@@ -202,14 +219,14 @@ import { useUserStore } from "../stores/user.js";
 import { removeCookie } from "../utils/cookie.js";
 
 const router = useRouter();
-const { name, role } = storeToRefs(useUserStore());
-const { setCurrentUser } = useUserStore();
+const session = useUserStore();
+const { name, coachHome, adminHome, hasPermission } = storeToRefs(session);
 
 const isMobileMenuOpen = ref(false);
 
 function logout() {
   removeCookie("token");
-  setCurrentUser({ name: "", role: "" });
+  session.$reset();
   router.push("/");
 }
 

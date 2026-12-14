@@ -13,42 +13,29 @@
           class="flex flex-row lg:flex-col gap-1 lg:gap-2 overflow-x-auto lg:overflow-x-visible"
         >
           <li
-            v-for="item in sidebar"
-            :key="item.title"
+            v-for="item in session.adminMenu"
+            :key="item.meta.title"
             class="flex-shrink-0 lg:flex-shrink w-auto lg:w-full"
           >
             <router-link
-              :to="item.path"
+              :to="'/admin/' + item.path"
+              :class="{ 'router-link-active': $route.meta.permission === item.meta.permission }"
               class="block px-4 py-3.5 text-primary-300 text-base font-medium rounded-lg transition-all duration-300 ease-in-out whitespace-nowrap lg:whitespace-normal hover:bg-secondary-800/10 hover:text-secondary-800 hover:translate-x-0 lg:hover:translate-x-1.5 hover:-translate-y-0.5 lg:hover:translate-y-0 active:scale-95 [&.router-link-active]:bg-secondary-800 [&.router-link-active]:text-primary-900 [&.router-link-active]:font-semibold [&.router-link-active]:shadow-[0_2px_8px_rgba(243,106,14,0.3)] [&.router-link-active]:hover:bg-secondary-800/90"
             >
-              {{ item.title }}
+              {{ item.meta.title }}
             </router-link>
           </li>
         </ul>
       </nav>
     </aside>
 
-    <main class="flex-1 p-4 lg:p-8 overflow-y-auto bg-primary-900">
-      <RouterView />
+    <main class="flex-1 min-w-0 p-4 lg:p-8 bg-primary-900">
+      <RouterView :key="$route.path" />
     </main>
   </div>
 </template>
 
 <script setup>
-import { ref } from "vue";
-
-const sidebar = ref([
-  {
-    title: "數據儀表板",
-    path: "/admin/dashboard",
-  },
-  {
-    title: "教練技能管理",
-    path: "/admin/skills",
-  },
-  {
-    title: "教練資格管理",
-    path: "/admin/promote-trainer",
-  },
-]);
+import { useUserStore } from "../../stores/user.js";
+const session = useUserStore();
 </script>

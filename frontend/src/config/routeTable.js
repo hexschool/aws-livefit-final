@@ -10,11 +10,4 @@ export const ROUTE_TABLE = {
     /^\/\?.*$/, // /?per=&page=
     /^\/\d+\/courses$/, // /:coachId/courses
   ],
-  "post-coaches": ["/skill"],
-  "delete-coaches": [
-    /^\/skill\/\d+$/, // /skill/:skillId
-  ],
-  "post-admin": [
-    /^\/coaches\/\d+$/, //  coaches/:userId
-  ],
 };

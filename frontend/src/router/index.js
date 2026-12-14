@@ -1,9 +1,7 @@
 import { createRouter, createWebHistory } from "vue-router";
-// import { storeToRefs } from "pinia";
 import { useUserStore } from "../stores/user";
-import { getDataFromCookieByKey } from "../utils/cookie.js";
-import { getUserProfile } from "../api/index.js";
-import { jwtDecode } from "jwt-decode";
+import { coachPages } from "../config/coachPages.js";
+import { adminPages } from "../config/adminPages.js";
 
 const routes = [
   {
@@ -34,7 +32,7 @@ const routes = [
     path: "/user",
     component: () => import("../pages/user/UserLayout.vue"),
     redirect: "/user/dashboard",
-    meta: { requiredRole: "USER" },
+    meta: { permission: "member_center" },
     children: [
       {
         path: "dashboard",
@@ -53,41 +51,27 @@ const routes = [
   {
     path: "/coach",
     component: () => import("../pages/coach/CoachLayout.vue"),
-    redirect: "/coach/profile",
-    meta: { requiredRole: "COACH" },
-    children: [
-      {
-        path: "profile",
-        component: () => import("../pages/coach/ProfileView.vue"),
-      },
-      {
-        path: "courses",
-        component: () => import("../pages/coach/CoursesView.vue"),
-      },
-      {
-        path: "earnings",
-        component: () => import("../pages/coach/EarningsView.vue"),
-      },
-    ],
+    meta: { requiresAuth: true },
+    children: coachPages,
   },
   {
     path: "/admin",
     component: () => import("../pages/admin/AdminLayout.vue"),
-    redirect: "/admin/dashboard",
     meta: { requiresAuth: true },
     children: [
+      ...adminPages,
       {
-        path: "dashboard",
-        component: () => import("../pages/admin/DashboardView.vue"),
+        path: "roles/create",
+        meta: { permission: "admin_role_management" },
+        component: () => import("../pages/admin/RoleEditor.vue"),
       },
       {
-        path: "skills",
-        component: () => import("../pages/admin/SkillsView.vue"),
+        path: "roles/:name/edit",
+        meta: { permission: "admin_role_management" },
+        component: () => import("../pages/admin/RoleEditor.vue"),
       },
-      {
-        path: "promote-trainer",
-        component: () => import("../pages/admin/PromoteTrainer.vue"),
-      },
+      { path: "promote-trainer", redirect: "/admin/users" },
+      { path: "dashboard", redirect: "/admin" },
     ],
   },
   {
@@ -107,55 +91,36 @@ const router = createRouter({
   },
 });
 
-router.beforeEach(async (to, _from, next) => {
-  const token = getDataFromCookieByKey("token");
-
-  if (token) {
-    await getProfile(token);
+function redirectFor(to, user) {
+  const { requiresAuth, permission } = to.meta;
+  if (!user.id && (requiresAuth || permission)) return "/login";
+  if (to.path === "/admin" || to.path === "/admin/") {
+    return user.adminHome || "/user/dashboard";
   }
-
-  const { role } = useUserStore();
-
-  if (to.meta.requiresAuth) {
-    if (!role) {
-      next({ path: "/login" });
-      return;
-    }
-  }
-
-  if (to.meta.requiredRole) {
-    if (!role) {
-      next({ path: "/login" });
-      return;
-    }
-    if (to.meta.requiredRole === "COACH" && role === "USER") {
-      next({ path: "/" });
-      return;
-    }
-  }
-
-  next();
-});
-
-async function getProfile(token) {
-  try {
-    const { data } = await getUserProfile();
-    const { role } = jwtDecode(token);
-    const { setCurrentUser } = useUserStore();
-    setCurrentUser({
-      name: data.user.name,
-      role,
-    });
-  } catch (error) {
-    let msg = error.message;
-
-    if (Object.hasOwn(error.response, "data")) {
-      const { message } = error.response.data;
-      msg = message;
-    }
-
-    throw new Error(`[getProfile] error : ${msg}`);
+  if (to.path === "/coach" || to.path === "/coach/") return user.coachHome || "/user/dashboard";
+  if (permission && !user.hasPermission(permission)) {
+    if (to.path.startsWith("/coach/") && user.coachHome) return user.coachHome;
+    if (to.path.startsWith("/admin/") && user.adminHome) return user.adminHome;
+    return user.hasPermission("member_center") ? "/user/dashboard" : "/";
   }
 }
+
+router.beforeEach(async (to) => {
+  const user = useUserStore();
+  await user.refresh();
+  return redirectFor(to, user);
+});
+
+// 從另一個分頁回來時，重新取得管理員剛調整的權限。
+window.addEventListener("focus", async () => {
+  const user = useUserStore();
+  try {
+    await user.refresh();
+  } catch {
+    // 連線失敗時 refresh 已清空本機權限。
+  }
+  const redirect = redirectFor(router.currentRoute.value, user);
+  if (redirect) router.replace(redirect);
+});
 
 export default router;

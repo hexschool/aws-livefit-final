@@ -25,7 +25,6 @@ import {
   postCourses,
   putCourses,
   getMonthlyRevenue,
-  postPromoteUserToCoach,
 } from "./admin.js";
 
 export {
@@ -53,5 +52,4 @@ export {
   postCourses,
   putCourses,
   getMonthlyRevenue,
-  postPromoteUserToCoach,
 };

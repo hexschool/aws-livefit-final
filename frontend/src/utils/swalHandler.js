@@ -54,11 +54,6 @@ const swalCodes = {
     text: "已成功刪除技能",
     state: "success",
   },
-  升級教練成功: {
-    title: "成功",
-    text: "恭喜！您已成功升級為教練，請重新登入獲得更多教練權限服務或等3秒自動轉跳至登入頁面",
-    state: "success",
-  },
   圖片載入失敗: {
     title: "錯誤",
     text: "圖片載入失敗，請檢查網址是否正確",

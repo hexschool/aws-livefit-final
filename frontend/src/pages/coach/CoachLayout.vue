@@ -20,15 +20,15 @@
           class="flex flex-row lg:flex-col gap-1 lg:gap-2 overflow-x-auto lg:overflow-x-visible"
         >
           <li
-            v-for="item in sidebar"
-            :key="item.title"
+            v-for="item in coachMenu"
+            :key="item.meta.title"
             class="flex-shrink-0 lg:flex-shrink w-auto lg:w-full"
           >
             <router-link
-              :to="item.path"
+              :to="'/coach/' + item.path"
               class="block px-4 py-3.5 text-primary-300 text-base font-medium rounded-lg transition-all duration-300 ease-in-out whitespace-nowrap lg:whitespace-normal hover:bg-secondary-800/10 hover:text-secondary-800 hover:translate-x-0 lg:hover:translate-x-1.5 hover:-translate-y-0.5 lg:hover:translate-y-0 active:scale-95 [&.router-link-active]:bg-secondary-800 [&.router-link-active]:text-primary-900 [&.router-link-active]:font-semibold [&.router-link-active]:shadow-[0_2px_8px_rgba(243,106,14,0.3)] [&.router-link-active]:hover:bg-secondary-800/90"
             >
-              {{ item.title }}
+              {{ item.meta.title }}
             </router-link>
           </li>
         </ul>
@@ -42,24 +42,8 @@
 </template>
 
 <script setup>
-import { ref } from "vue";
 import { storeToRefs } from "pinia";
 import { useUserStore } from "../../stores/user.js";
 
-const { name } = storeToRefs(useUserStore());
-
-const sidebar = ref([
-  {
-    title: "教練資料",
-    path: "/coach/profile",
-  },
-  {
-    title: "課程管理",
-    path: "/coach/courses",
-  },
-  {
-    title: "課程分潤",
-    path: "/coach/earnings",
-  },
-]);
+const { name, coachMenu } = storeToRefs(useUserStore());
 </script>

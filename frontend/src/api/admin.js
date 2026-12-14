@@ -26,7 +26,3 @@ export function putCourses(data, id) {
 export function getMonthlyRevenue(month) {
   return request.get(`admin/coaches/revenue?month=${month}`);
 }
-
-export function postPromoteUserToCoach(id, data) {
-  return request.post(`admin/coaches/${id}`, data);
-}
