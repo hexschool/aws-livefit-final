@@ -1,5 +1,7 @@
 # LiveFit AWS 最終作業
 
+> **教練授權分支，供本機試用。** 這個版本由管理員授予教練資格。要照 W10、W11 原步驟練習，請用課程指定版 `ab07c61`。
+
 這份 repo 提供完整的前端與 Node.js API。請將它部署到自己的 AWS，完成課程網站「13. 最終作業」的配置需求，再提交自查結果截圖。
 
 功能包含會員登入、教練照片上傳、課程與堂數管理，以及報名通知。使用東京 `ap-northeast-1`，串接 EC2、RDS、S3、SES、ECR 與 Nginx HTTPS。
@@ -24,14 +26,44 @@ AWS 部署方式見 [部署說明](deploy/README.md)。配置需求、示意圖�
 ```sh
 npm ci
 npm --prefix backend ci
-docker compose up -d --build --wait
+docker compose -p livefit-coach-preview up -d --build --wait
 node backend/scripts/init-local-aws.js
-docker compose exec backend npm run db:seed
+docker compose -p livefit-coach-preview exec -T backend npm run db:seed
+docker compose -p livefit-coach-preview exec -T backend node scripts/seed-preview.js
 ```
 
 開啟 <http://localhost:3080>。本機使用 PostgreSQL 與 AWS 模擬器，不會建立 AWS 資源或真的寄信。
 
-停止：`docker compose stop`。重建模擬器後，需重新執行初始化；本機圖片不會永久保存。
+### 用兩個分頁試玩教練授權
+
+同一部電腦用下列兩個網址，兩個分頁各自保留登入狀態。密碼皆為 `LiveFit2026`，僅限本機模擬器。
+
+| 分頁 | 測試帳號 | 操作 |
+|---|---|---|
+| [最高管理者](http://localhost:3080/admin/users) | `admin@example.test` | 找到林小宇，按「編輯角色」，勾選「教練」並儲存 |
+| [一般會員](http://127.0.0.1:3080/user/dashboard) | `member@example.test` | 切回分頁，點「教練介面」，填寫自己的資料 |
+
+1. 尚未授權時，會員只能使用會員功能。直接開 [教練頁](http://127.0.0.1:3080/coach/profile) 會回到會員頁。
+2. 在「編輯角色」勾選「教練」，保留原來的「一般會員」。切回會員分頁，林小宇可報名課程，也能管理自己的教練資料、課程與分潤。
+3. 在林小宇那一列按「個人權限」，取消「課程分潤」並儲存。只有林小宇看不到分潤。按「恢復角色預設」再儲存，就能讓他重新跟隨角色。
+4. 到 [編輯教練角色](http://localhost:3080/admin/roles/coach/edit) 勾選服務，影響掛上這個角色的會員。同一人可以掛多個角色，服務合併後再套用個人設定。變更這個人掛的角色會重設個人設定，須先確認。
+5. 想讓助教協助審核，到 [角色管理](http://localhost:3080/admin/roles) 新增「助教」，英文名稱填 `assistant`，只勾選「使用者管理」。再回使用者管理指派此角色。助教可授予或撤銷一般會員的教練資格，不能調整自己、受保護的帳號、個人權限或其他後台角色。
+6. 當會員失去最後一項教練服務，公開教練頁會隱藏，停止接受新報名。既有課程、報名與教練資料都保留。切回會員分頁或重新整理就能看到變化。
+
+停止預覽請執行 `docker compose -p livefit-coach-preview stop`。重建模擬器後需重新執行初始化，本機圖片不會永久保存。
+
+### 開發備註
+
+- `USER_ROLE` 記錄每個人掛的角色，`ROLE_RANGE` 對應 `SYSTEM_RANGE` 裡可勾選的服務。`USER_RANGE` 只記錄個人加開或停用的項目。教練服務須先有教練角色或具教練服務的角色。
+- `GET /api/users/profile` 回傳目前授權。每次受保護的請求都重新查權限。`USER.role` 只在首次匯入舊資料時讀取，JWT 與個人資料中的 `role` 僅供相容顯示。
+- [通用計算](backend/services/rbac.js) 合併角色與個人例外。[教練規則](backend/services/coach-policy.js) 判斷個人能否加開教練服務。公開清單與新報名依 `COACH.is_active` 篩選。
+- [角色服務](backend/services/role.js) 和 [個人授權](backend/services/permission.js) 共用 [資料存取層](backend/repositories/permission.js)。後台變更在交易內依序執行，重查操作者權限，將異動前後值、操作人、時間與目標寫入 `PERMISSION_AUDIT`。失敗一併回復，相同設定不重複記錄。
+- 教練技能清單維持公開讀取，寫入改走 `/api/admin/skills`。只有能編輯教練資料的人可取得新的照片上傳網址。
+- 本機 Compose 啟動時自動套用權限 Migration。關閉自動同步的既有資料庫，先備份並暫停舊程式寫入，在專案根目錄執行 `npm --prefix backend run db:rbac`。執行紀錄放在 `RBAC_MIGRATION`，只執行未套用的版本。升級保留角色與個人設定，不建立管理員。正式環境須另行指定初始管理者，請勿使用測試帳密。
+- [權限資料表](backend/db/migrations/sqls/001-permission-schema.sql) 將功能群組、權限定義與兩者的關聯分開。角色與個人勾選送的是 API 回傳的 `SYSTEM_RANGE.id`。資料庫負責產生 ID，程式使用英文代碼。
+- 新增功能時，在 [migrations](backend/db/migrations) 新增時間戳記命名的 TypeORM Migration 和對應的 SQL，依 [現有範例](backend/db/migrations/sqls/002-livefit-permissions.sql) 登記代碼、中文名稱與說明，再依代碼關聯到群組。保留已套用的檔案。只有明確授予的角色或個人才會取得新權限。
+- 後端路由檢查權限，讀寫都限制資料範圍。前端在 [教練頁面](frontend/src/config/coachPages.js) 或 [後台頁面](frontend/src/config/adminPages.js) 填入相同代碼，角色與個人權限視窗會從 API 取得選項。
+- 測試會建立大量假資料，請先停止預覽。另用 `-p livefit-coach-tests` 重跑上述啟動與初始化步驟，再執行 `API_BASE_URL=http://localhost:3080 npm test`、`API_BASE_URL=http://localhost:3080 npm run test:aws` 和 `npm run test:checker`。
 
 ## 自查與繳交
 
@@ -79,4 +111,4 @@ node scripts/check-final.js https://你的網站
 
 ## 使用範圍
 
-本版為教學示範，請使用測試資料；購買堂數沒有串接金流。原技能／方案管理 API 保留公開管理方式，不能直接作為商用網站。SES Sandbox 的寄件與收件地址都需完成驗證；AWS key、密碼與 `.env.aws` 不提交 Git。
+本版為教學示範，請使用測試資料；購買堂數沒有串接金流。原方案管理 API 仍保留課程的公開管理方式，不能直接作為商用網站。SES Sandbox 的寄件與收件地址都需完成驗證；AWS key、密碼與 `.env.aws` 不提交 Git。
