@@ -2,7 +2,7 @@ const repository = require('../repositories/permission')
 const { effectiveRanges, overrideDiff } = require('./rbac')
 const { accessFor, groupRanges } = require('./access')
 const { canUseCoachServices, isCoachRange } = require('./coach-policy')
-const { choices, fail, editable, managesRoles, selectedRanges, changePermission, validateSet } = require('./permission-rules')
+const { choices, fail, editable, managesRoles, selectedRanges, changePermission } = require('./permission-rules')
 
 const pageSize = 15
 
@@ -12,14 +12,9 @@ function userInfo (user) {
   return info
 }
 
-async function listUsers ({ q = '', page = '1' }) {
-  if (typeof page !== 'string' || typeof q !== 'string' || q.length > 320 || !/^[1-9]\d{0,5}$/.test(page)) fail(400, '無效的搜尋條件')
+async function listUsers ({ q, page }) {
   const [users, total] = await repository.search(q, Number(page), pageSize)
   return { users: users.map(userInfo), total, pages: Math.ceil(total / pageSize) }
-}
-
-function checkUserId (userId) {
-  if (!/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(userId)) fail(400, '會員編號錯誤')
 }
 
 function allowedForUser (user) {
@@ -34,7 +29,6 @@ function permissionInfo (user) {
 }
 
 async function getUserPermissions (userId) {
-  checkUserId(userId)
   const user = await repository.user(userId)
   if (!user) fail(404, '找不到會員')
   return { ...permissionInfo(user), choices: choices(await repository.ranges(), allowedForUser(user)) }
@@ -47,7 +41,6 @@ function userState (user) {
 }
 
 function editUser (actor, userId, required, action, edit) {
-  checkUserId(userId)
   return changePermission(actor, required, async (tx, access) => {
     const user = await tx.user(userId)
     if (!user) fail(404, '找不到會員')
@@ -65,7 +58,6 @@ function editUser (actor, userId, required, action, edit) {
 }
 
 async function setUserRoles (actor, userId, names, { promoteOnly = false, reset = false } = {}) {
-  if (!promoteOnly) validateSet(names, value => typeof value === 'string')
   return editUser(actor, userId, 'admin_user_management', 'user.roles', async (tx, user, access) => {
     const current = user.roles.map(role => role.name)
     if (promoteOnly && current.includes('coach')) fail(409, '使用者已經是教練')

@@ -11,14 +11,14 @@ function action (handler, status = 200) {
 }
 
 module.exports = {
-  listUsers: action(req => permission.listUsers(req.query)),
+  listUsers: action(req => permission.listUsers(req.input.query)),
   listRoles: action(() => role.listRoles()),
-  listRanges: action(req => role.listRanges(req.query.role)),
-  createRole: action(req => role.saveRole(req.user, req.body?.name, req.body || {}, true), 201),
-  updateRole: action(req => role.saveRole(req.user, req.params.name, req.body || {}, false)),
-  setRoleRanges: action(req => role.setRoleRanges(req.user, req.params.name, req.body?.ranges)),
-  getUserPermissions: action(req => permission.getUserPermissions(req.params.userId)),
-  setUserRanges: action(req => permission.setUserRanges(req.user, req.params.userId, req.body?.ranges)),
-  setUserRoles: action(req => permission.setUserRoles(req.user, req.params.userId, req.body?.roles, { reset: req.body?.reset })),
-  promote: action(req => permission.setUserRoles(req.user, req.params.userId, null, { promoteOnly: true }), 201)
+  listRanges: action(req => role.listRanges(req.input.query.role)),
+  createRole: action(req => role.saveRole(req.user, req.input.body.name, req.input.body, true), 201),
+  updateRole: action(req => role.saveRole(req.user, req.input.params.name, req.input.body, false)),
+  setRoleRanges: action(req => role.setRoleRanges(req.user, req.input.params.name, req.input.body.ranges)),
+  getUserPermissions: action(req => permission.getUserPermissions(req.input.params.userId)),
+  setUserRanges: action(req => permission.setUserRanges(req.user, req.input.params.userId, req.input.body.ranges)),
+  setUserRoles: action(req => permission.setUserRoles(req.user, req.input.params.userId, req.input.body.roles, { reset: req.input.body.reset })),
+  promote: action(req => permission.setUserRoles(req.user, req.input.params.userId, null, { promoteOnly: true }), 201)
 }

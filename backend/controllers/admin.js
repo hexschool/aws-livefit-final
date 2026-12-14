@@ -6,55 +6,10 @@ const { dataSource } = require('../db/data-source')
 const logger = require('../utils/logger')('AdminController')
 
 dayjs.extend(utc)
-const monthMap = {
-  january: 1,
-  february: 2,
-  march: 3,
-  april: 4,
-  may: 5,
-  june: 6,
-  july: 7,
-  august: 8,
-  september: 9,
-  october: 10,
-  november: 11,
-  december: 12
-}
-
-function isUndefined (value) {
-  return value === undefined
-}
-
-function isNotValidSting (value) {
-  return typeof value !== 'string' || value.trim().length === 0 || value === ''
-}
-
-function isNotValidInteger (value) {
-  return typeof value !== 'number' || value < 0 || value % 1 !== 0
-}
-
 class AdminController {
   static async postCourse (req, res, next) {
     try {
       const { id } = req.user
-      const {
-        skill_id: skillId, name, description, start_at: startAt, end_at: endAt,
-        max_participants: maxParticipants, meeting_url: meetingUrl
-      } = req.body
-      if (isUndefined(skillId) || isNotValidSting(skillId) ||
-      isUndefined(name) || isNotValidSting(name) ||
-      isUndefined(description) || isNotValidSting(description) ||
-      isUndefined(startAt) || isNotValidSting(startAt) ||
-      isUndefined(endAt) || isNotValidSting(endAt) ||
-      isUndefined(maxParticipants) || isNotValidInteger(maxParticipants) ||
-      isUndefined(meetingUrl) || isNotValidSting(meetingUrl) || !meetingUrl.startsWith('https')) {
-        logger.warn('欄位未填寫正確')
-        res.status(400).json({
-          status: 'failed',
-          message: '欄位未填寫正確'
-        })
-        return
-      }
       const userRepository = dataSource.getRepository('User')
       const existingUser = await userRepository.findOne({
         select: ['id', 'name'],
@@ -69,16 +24,7 @@ class AdminController {
         return
       }
       const courseRepo = dataSource.getRepository('Course')
-      const newCourse = courseRepo.create({
-        user_id: id,
-        skill_id: skillId,
-        name,
-        description,
-        start_at: startAt,
-        end_at: endAt,
-        max_participants: maxParticipants,
-        meeting_url: meetingUrl
-      })
+      const newCourse = courseRepo.create({ ...req.input.body, user_id: id })
       const savedCourse = await courseRepo.save(newCourse)
       const course = await courseRepo.findOne({
         where: { id: savedCourse.id }
@@ -98,15 +44,7 @@ class AdminController {
   static async getCoachRevenue (req, res, next) {
     try {
       const { id } = req.user
-      const { month } = req.query
-      if (isUndefined(month) || !Object.prototype.hasOwnProperty.call(monthMap, month)) {
-        logger.warn('欄位未填寫正確')
-        res.status(400).json({
-          status: 'failed',
-          message: '欄位未填寫正確'
-        })
-        return
-      }
+      const { month } = req.input.query
       const courseRepo = dataSource.getRepository('Course')
       const courses = await courseRepo.find({
         select: ['id'],
@@ -234,15 +172,7 @@ class AdminController {
   static async getCoachCourseDetail (req, res, next) {
     try {
       const { id } = req.user
-      const { courseId } = req.params
-      if (isUndefined(courseId) || isNotValidSting(courseId)) {
-        logger.warn('欄位未填寫正確')
-        res.status(400).json({
-          status: 'failed',
-          message: '欄位未填寫正確'
-        })
-        return
-      }
+      const { courseId } = req.input.params
       const course = await dataSource.getRepository('Course').findOne({
         select: {
           id: true,
@@ -296,26 +226,7 @@ class AdminController {
   static async putCoachCourseDetail (req, res, next) {
     try {
       const { id } = req.user
-      const { courseId } = req.params
-      const {
-        skill_id: skillId, name, description, start_at: startAt, end_at: endAt,
-        max_participants: maxParticipants, meeting_url: meetingUrl
-      } = req.body
-      if (isNotValidSting(courseId) ||
-        isUndefined(skillId) || isNotValidSting(skillId) ||
-        isUndefined(name) || isNotValidSting(name) ||
-        isUndefined(description) || isNotValidSting(description) ||
-        isUndefined(startAt) || isNotValidSting(startAt) ||
-        isUndefined(endAt) || isNotValidSting(endAt) ||
-        isUndefined(maxParticipants) || isNotValidInteger(maxParticipants) ||
-        isUndefined(meetingUrl) || isNotValidSting(meetingUrl) || !meetingUrl.startsWith('https')) {
-        logger.warn('欄位未填寫正確')
-        res.status(400).json({
-          status: 'failed',
-          message: '欄位未填寫正確'
-        })
-        return
-      }
+      const { courseId } = req.input.params
       const courseRepo = dataSource.getRepository('Course')
       const existingCourse = await courseRepo.findOne({
         where: { id: courseId, user_id: id }
@@ -328,18 +239,7 @@ class AdminController {
         })
         return
       }
-      const updateCourse = await courseRepo.update({
-        user_id: id,
-        id: courseId
-      }, {
-        skill_id: skillId,
-        name,
-        description,
-        start_at: startAt,
-        end_at: endAt,
-        max_participants: maxParticipants,
-        meeting_url: meetingUrl
-      })
+      const updateCourse = await courseRepo.update({ user_id: id, id: courseId }, req.input.body)
       if (updateCourse.affected === 0) {
         logger.warn('更新課程失敗')
         res.status(400).json({
@@ -366,34 +266,14 @@ class AdminController {
   static async putCoachProfile (req, res, next) {
     try {
       const { id } = req.user
-      const profileImageKey = req.body.profile_image_key || null
+      const profileImageKey = req.input.body.profile_image_key || null
       if (profileImageKey) await photos.validatePhoto(profileImageKey, id)
       const {
         experience_years: experienceYears,
         description,
         profile_image_url: profileImageUrl = null,
         skill_ids: skillIds
-      } = req.body
-      if (isUndefined(experienceYears) || isNotValidInteger(experienceYears) ||
-        isUndefined(description) || isNotValidSting(description) ||
-        (!profileImageKey && (isUndefined(profileImageUrl) || isNotValidSting(profileImageUrl) ||
-        !profileImageUrl.startsWith('https'))) ||
-        isUndefined(skillIds) || !Array.isArray(skillIds)) {
-        logger.warn('欄位未填寫正確')
-        res.status(400).json({
-          status: 'failed',
-          message: '欄位未填寫正確'
-        })
-        return
-      }
-      if (skillIds.length === 0 || skillIds.every(skill => isUndefined(skill) || isNotValidSting(skill))) {
-        logger.warn('欄位未填寫正確')
-        res.status(400).json({
-          status: 'failed',
-          message: '欄位未填寫正確'
-        })
-        return
-      }
+      } = req.input.body
       const coachRepo = dataSource.getRepository('Coach')
       const coach = await coachRepo.findOne({
         select: ['id'],

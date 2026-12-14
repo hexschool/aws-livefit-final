@@ -11,14 +11,7 @@ function choices (all, allowed) {
   return groupRanges(all.filter(editable).filter(allowed), { includeHint: true })
 }
 
-function validateSet (values, valid) {
-  if (!Array.isArray(values) || !values.every(valid) || new Set(values).size !== values.length) {
-    fail(400, '請提供有效且不重複的權限或角色')
-  }
-}
-
 function selectedRanges (all, ids) {
-  validateSet(ids, Number.isSafeInteger)
   const wanted = new Set(ids)
   const ranges = all.filter(item => wanted.has(item.id))
   if (ranges.length !== ids.length) fail(400, '找不到指定的權限')
@@ -43,4 +36,4 @@ function changePermission (actor, required, execute) {
   })
 }
 
-module.exports = { choices, fail, editable, managesRoles, selectedRanges, validateSet, changePermission }
+module.exports = { choices, fail, editable, managesRoles, selectedRanges, changePermission }

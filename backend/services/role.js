@@ -46,13 +46,8 @@ function editRole (actor, name, action, edit) {
 }
 
 async function saveRole (actor, name, body, creating) {
-  if (typeof name !== 'string' || !/^[a-zA-Z0-9_-]{1,50}$/.test(name) || reserved.has(name.toLowerCase())) {
-    fail(400, '請確認角色代碼，預設角色名稱無法變更')
-  }
-  const { cht_name: label, description = '' } = body
-  if (typeof label !== 'string' || !label.trim() || label.trim().length > 50 ||
-      typeof description !== 'string' || description.length > 200) fail(400, '請確認角色名稱與描述')
-  const info = { name, cht_name: label.trim(), description: description.trim() }
+  if (reserved.has(name.toLowerCase())) fail(400, '預設角色名稱無法變更')
+  const info = { name, cht_name: body.cht_name, description: body.description }
   try {
     if (creating) {
       return await editRole(actor, name, 'role.create', async tx => {
@@ -60,7 +55,6 @@ async function saveRole (actor, name, body, creating) {
         await tx.createRole(info, ranges)
       })
     }
-    if ('ranges' in body) fail(400, '請使用角色權限設定更新服務')
     return await editRole(actor, name, 'role.update', tx => tx.updateRole(info))
   } catch (error) {
     if (error.code === '23505') fail(409, '角色名稱或代碼已使用')

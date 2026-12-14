@@ -197,3 +197,32 @@ test('自訂角色失去全部教練服務後，個人加開的教練功能也�
   expect((await coach(target)).status).toBe(403)
   expect(await permissions(target)).toEqual(['member_center'])
 })
+
+test('先授權再驗證，拒絕格式錯誤的會員、角色與服務欄位', async () => {
+  const member = await signupAndLogin()
+  const url = '/api/admin/users/' + member.userId + '/permission/'
+  const invalidRole = actor => api().put(url + 'roles').set(actor).send({ roles: ['coach'], reset: 'true' })
+  expect((await invalidRole(auth(member))).status).toBe(403)
+  expect((await invalidRole(admin)).status).toBe(400)
+  expect((await api().put(url + 'ranges').set(admin).send({ ranges: [String(grantsByCode.admin_skill_management)] })).status).toBe(400)
+  expect((await api().get('/api/admin/users/list?page=0').set(admin)).status).toBe(400)
+  expect((await api().get('/api/admin/users/invalid/permissions').set(admin)).status).toBe(400)
+  expect((await api().post('/api/admin/permission/role').set(admin).send({
+    name: 'invalid name', cht_name: '不合法角色', ranges: []
+  })).status).toBe(400)
+  expect(await permissions(member)).toEqual(['member_center'])
+})
+
+test('教練表單僅接收允許欄位，錯誤技能 ID 或非 HTTPS 網址不會寫入', async () => {
+  const member = await signupAndLogin()
+  expectSuccess(await assign(admin, member, ['coach']))
+  const skill = await createSkill()
+  const profile = { experience_years: 1, description: '介紹', profile_image_url: 'https://example.com/p.png' }
+  const save = body => api().put('/api/admin/coaches').set(auth(member)).send(body)
+  expect((await save({ ...profile, skill_ids: [skill.id, 'bad'] })).status).toBe(400)
+  expect((await save({ ...profile, skill_ids: [skill.id], profile_image_url: 'https-invalid' })).status).toBe(400)
+  const saved = await save({ ...profile, skill_ids: [skill.id], id: 'ignored', experience_years: 0 })
+  expectSuccess(saved)
+  expect(saved.body.data.id).not.toBe('ignored')
+  expect(saved.body.data.skill_ids).toEqual([skill.id])
+})

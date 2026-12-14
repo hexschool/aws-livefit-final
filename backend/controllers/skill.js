@@ -1,14 +1,6 @@
 const { dataSource } = require('../db/data-source')
 const logger = require('../utils/logger')('SkillController')
 
-function isUndefined (value) {
-  return value === undefined
-}
-
-function isNotValidSting (value) {
-  return typeof value !== 'string' || value.trim().length === 0 || value === ''
-}
-
 class SkillController {
   static async getAll (req, res, next) {
     try {
@@ -27,14 +19,7 @@ class SkillController {
 
   static async postSkill (req, res, next) {
     try {
-      const { name } = req.body
-      if (isUndefined(name) || isNotValidSting(name)) {
-        res.status(400).json({
-          status: 'failed',
-          message: '欄位未填寫正確'
-        })
-        return
-      }
+      const { name } = req.input.body
       const skillRepo = dataSource.getRepository('Skill')
       const existSkill = await skillRepo.find({
         where: {
@@ -64,14 +49,7 @@ class SkillController {
 
   static async delete (req, res, next) {
     try {
-      const skillId = req.url.split('/').pop()
-      if (isUndefined(skillId) || isNotValidSting(skillId)) {
-        res.status(400).json({
-          status: 'failed',
-          message: 'ID錯誤'
-        })
-        return
-      }
+      const { skillId } = req.input.params
       const result = await dataSource.getRepository('Skill').delete(skillId)
       if (result.affected === 0) {
         res.status(400).json({
